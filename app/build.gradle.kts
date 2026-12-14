@@ -1,3 +1,4 @@
+// Modified for the Samsung Live Updates / offline journeys custom branch; see docs/custom-build.md.
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
@@ -11,8 +12,8 @@ android {
         applicationId = "org.openride.app"
         minSdk = 31
         targetSdk = 37
-        versionCode = 26
-        versionName = "0.11.3"
+        versionCode = 28
+        versionName = "0.12.1-local"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     compileOptions {

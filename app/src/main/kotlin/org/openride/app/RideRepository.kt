@@ -1,3 +1,4 @@
+// Modified to initialize the custom state-observer layer; see docs/custom-build.md.
 package org.openride.app
 
 import android.app.Application
@@ -66,8 +67,10 @@ class RideApplication : Application() {
         super.onCreate()
         val failures=VehicleKeyStore(this).migrateLegacy()+CloudSessionStore(this).migrateLegacy()
         if(failures > 0) android.util.Log.w("OpenRideBackup","Unable to migrate $failures saved credential records")
+        additions.start()
     }
     internal val connections by lazy { VehicleConnections(this) }
+    internal val additions by lazy { RideAdditions(this) }
     val repository by lazy { RideRepository(this) }
     internal val registration by lazy { PresenceRegistration(this) }
     internal val control by lazy { RealVehicleControl(this) }

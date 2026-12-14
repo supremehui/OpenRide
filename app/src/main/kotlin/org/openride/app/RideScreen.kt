@@ -1,3 +1,4 @@
+// Modified for custom journey navigation, settings and privacy text; see docs/custom-build.md.
 package org.openride.app
 
 import androidx.compose.animation.animateColorAsState
@@ -43,7 +44,7 @@ import java.util.Date
 import kotlin.math.roundToInt
 
 private enum class Page(val title: String, val icon: ImageVector) {
-    VEHICLES("车辆",Icons.Outlined.DirectionsBike), HISTORY("活动",Icons.Outlined.History), SETTINGS("设置",Icons.Outlined.Settings)
+    VEHICLES("车辆",Icons.Outlined.DirectionsBike), JOURNEYS("骑行",Icons.Outlined.Route), HISTORY("活动",Icons.Outlined.History), SETTINGS("设置",Icons.Outlined.Settings)
 }
 private fun proximityLabel(state: ProximityState, signal: Int?): String = if(signal==null) "等待信号" else when(state) {
     ProximityState.WAITING -> "车辆较远"
@@ -69,6 +70,8 @@ fun RideScreen(
     onFeatureAction: (FeatureRequest) -> Unit = {},
     cloudContent: @Composable () -> Unit = {},
     onCancelOperation: () -> Unit = {},
+    journeyContent: @Composable (Modifier) -> Unit = {},
+    additionalSettings: @Composable () -> Unit = {},
 ) {
     var page by rememberSaveable { mutableStateOf(Page.VEHICLES.name) }
     val current = Page.valueOf(page)
@@ -122,8 +125,9 @@ fun RideScreen(
                 val contentModifier = Modifier.widthIn(max = if (current == Page.VEHICLES) 1120.dp else 760.dp).fillMaxWidth()
                 when (current) {
                     Page.VEHICLES -> VehiclePage(contentModifier, settings, vehicles, monitor, demo, busy, onAdd, onSelect, { removeTarget = it }, onMonitor, onOpenOfficial, onRecoverMonitor, onStartDemo, onEndDemo, onDemoSignal, onDemoAuto, onDemoLock,control,onVehicleAction,onImportKey,{ enabled -> onSettings { it.copy(automaticPowerOn=enabled) } },onFeatureAction,cloudContent,{enabled->onSettings{it.copy(automaticUnlock=enabled,automaticPowerOn=if(enabled) false else it.automaticPowerOn)}})
+                    Page.JOURNEYS -> journeyContent(contentModifier)
                     Page.HISTORY -> HistoryPage(contentModifier, events, onClearHistory)
-                    Page.SETTINGS -> SettingsPage(contentModifier, settings, monitor, calibrating, onSettings, onStartCalibration, onCancelCalibration, onFinishCalibration, onStartDemo = { onStartDemo(); page = Page.VEHICLES.name })
+                    Page.SETTINGS -> SettingsPage(contentModifier, settings, monitor, calibrating, onSettings, onStartCalibration, onCancelCalibration, onFinishCalibration, onStartDemo = { onStartDemo(); page = Page.VEHICLES.name }, additionalSettings = additionalSettings)
                 }
             }
         }
@@ -347,7 +351,7 @@ private fun SwitchRow(title:String,subtitle:String,icon:ImageVector,checked:Bool
 }
 
 @Composable
-private fun SettingsPage(modifier:Modifier,settings:RideSettings,monitor:MonitorSnapshot,calibrating:Boolean,onChange:((RideSettings)->RideSettings)->Unit,onStartCalibration:()->Unit,onCancelCalibration:()->Unit,onFinishCalibration:()->Unit,onStartDemo:()->Unit) {
+private fun SettingsPage(modifier:Modifier,settings:RideSettings,monitor:MonitorSnapshot,calibrating:Boolean,onChange:((RideSettings)->RideSettings)->Unit,onStartCalibration:()->Unit,onCancelCalibration:()->Unit,onFinishCalibration:()->Unit,onStartDemo:()->Unit,additionalSettings: @Composable () -> Unit) {
     Column(modifier.verticalScroll(rememberScrollState()).padding(horizontal=20.dp,vertical=12.dp),verticalArrangement=Arrangement.spacedBy(16.dp)) {
         SectionTitle("感应设置")
         Card(Modifier.fillMaxWidth(),shape=RoundedCornerShape(28.dp)) {
@@ -395,12 +399,7 @@ private fun SettingsPage(modifier:Modifier,settings:RideSettings,monitor:Monitor
                 FilledTonalButton(onClick=onStartDemo,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text("试用感应设置")}
             }
         }
-        SectionTitle("桌面快捷方式")
-        Card(Modifier.fillMaxWidth(),shape=RoundedCornerShape(28.dp)) {
-            Column(Modifier.padding(20.dp)) {
-                SwitchRow("快捷方式已上电时鸣笛找车","使用快捷方式时，若车辆已上电，则鸣笛找车一次",Icons.Outlined.VolumeUp,settings.shortcutFindWhenPowered,{enabled->onChange{it.copy(shortcutFindWhenPowered=enabled)}})
-            }
-        }
+        additionalSettings()
         SectionTitle("后台与电池")
         InfoPanel(Icons.Outlined.BluetoothSearching,"系统低功耗监测","Android 系统在车辆进入蓝牙范围时唤醒应用。离开范围后停止应用扫描。手机重启并首次解锁后恢复设置，无需保持应用界面开启。若在系统设置中强行停止应用，需要重新打开应用。")
         SectionTitle("应用数据备份")
@@ -432,8 +431,8 @@ private fun SettingsPage(modifier:Modifier,settings:RideSettings,monitor:Monitor
             }
         }
         SectionTitle("隐私与关于")
-        InfoPanel(Icons.Outlined.Shield,"数据保存在本机","无需账号；应用不访问互联网、不上传蓝牙记录或定位信息。活动记录可随时清除。")
-        Text("OpenRide 0.2.0 · Apache License 2.0",style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
+        InfoPanel(Icons.Outlined.Shield,"数据保存在本机","骑行轨迹、充电和活动记录保存在本机。账号同步会连接官方服务；骑行记录使用手机定位，离线轨迹图无需地图账号。")
+        Text("OpenRide 0.12.1-local · Apache License 2.0",style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

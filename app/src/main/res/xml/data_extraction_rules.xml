@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Modified to include custom journey data and settings in backup and device transfer. -->
 <data-extraction-rules>
     <cloud-backup disableIfNoEncryptionCapabilities="true">
+        <include domain="database" path="journeys.db" />
+        <include domain="sharedpref" path="ride_additions.xml" />
         <include domain="file" path="credentials/" />
         <include domain="file" path="datastore/" />
         <include domain="sharedpref" path="vehicle_keys.xml" />
@@ -9,6 +12,8 @@
         <include domain="sharedpref" path="vehicle_shortcuts.xml" />
     </cloud-backup>
     <device-transfer>
+        <include domain="database" path="journeys.db" />
+        <include domain="sharedpref" path="ride_additions.xml" />
         <include domain="file" path="credentials/" />
         <include domain="file" path="datastore/" />
         <include domain="sharedpref" path="vehicle_keys.xml" />

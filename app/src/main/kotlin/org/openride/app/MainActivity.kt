@@ -1,3 +1,4 @@
+// Modified to attach custom journeys and settings UI; see docs/custom-build.md.
 package org.openride.app
 
 import android.Manifest
@@ -235,6 +236,8 @@ class MainActivity : ComponentActivity() {
                         keyDocument.launch(arrayOf("application/json","text/plain","application/octet-stream"))
                     },
                     onCancelOperation={vehicleControl.cancelOperation()},
+                    journeyContent={ modifier -> JourneyPage(modifier) },
+                    additionalSettings={ AdditionSettingsPanel() },
                     cloudContent = {
                         CloudAccountPanel(accounts,vehicles.map { it.address }.toSet(),!busy && !pairing && !control.busy,
                             cloudAccounts::sendCode,cloudAccounts::login,cloudAccounts::refresh,cloudAccounts::logout,::associateCloudVehicle,

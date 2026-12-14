@@ -1,3 +1,4 @@
+// Modified only with a scoped Lint suppression; original shortcut behavior is preserved.
 package org.openride.app
 
 import android.Manifest
@@ -58,6 +59,7 @@ internal object VehicleShortcut {
 }
 
 class VehicleUnlockActivity : Activity() {
+    @android.annotation.SuppressLint("ThreadConstraint")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if(VehicleShortcut.valid(this,intent) && bluetoothPermissionsGranted() && VehicleShortcut.canNotify(this)) {

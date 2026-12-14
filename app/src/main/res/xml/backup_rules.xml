@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Modified to include custom journey data and settings in encrypted backup. -->
 <full-backup-content>
+    <include domain="database" path="journeys.db" requireFlags="clientSideEncryption" />
+    <include domain="sharedpref" path="ride_additions.xml" requireFlags="clientSideEncryption" />
     <include domain="file" path="credentials/" requireFlags="clientSideEncryption" />
     <include domain="file" path="datastore/" requireFlags="clientSideEncryption" />
     <include domain="sharedpref" path="vehicle_keys.xml" requireFlags="clientSideEncryption" />

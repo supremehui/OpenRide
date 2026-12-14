@@ -1,3 +1,4 @@
+// Modified for the offline journey motion checks; see docs/custom-build.md.
 plugins { id("org.jetbrains.kotlin.jvm") }
 kotlin { jvmToolchain(17) }
 val coreCheck by tasks.registering(JavaExec::class) {
@@ -7,3 +8,9 @@ val coreCheck by tasks.registering(JavaExec::class) {
 }
 tasks.check { dependsOn(coreCheck) }
 tasks.test { failOnNoDiscoveredTests = false }
+val journeyCheck by tasks.registering(JavaExec::class) {
+    dependsOn(tasks.testClasses)
+    classpath = sourceSets["test"].runtimeClasspath
+    mainClass.set("org.openride.core.JourneyMotionChecksKt")
+}
+tasks.check { dependsOn(journeyCheck) }
