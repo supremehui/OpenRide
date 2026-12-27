@@ -9,7 +9,7 @@ import androidx.core.content.ContextCompat
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 
-internal data class AdditionSettings(val liveConnection: Boolean = false, val automaticJourney: Boolean = false)
+internal data class AdditionSettings(val liveConnection: Boolean = false, val automaticJourney: Boolean = false, val vendorCapsule: Boolean = true)
 internal val Context.rideAdditions get() = (applicationContext as RideApplication).additions
 
 /** Observes published states only. Does not connect, scan or refresh the vehicle. */
@@ -33,7 +33,7 @@ internal class RideAdditions(private val context: Context) {
     private var started = false
     private val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> settings.value = readSettings() }
 
-    private fun readSettings() = AdditionSettings(preferences.getBoolean("live_connection", false), preferences.getBoolean("automatic_journey", false))
+    private fun readSettings() = AdditionSettings(preferences.getBoolean("live_connection", false), preferences.getBoolean("automatic_journey", false), preferences.getBoolean("vendor_capsule", true))
     fun connectionEnabled(value: Boolean) { preferences.edit().putBoolean("live_connection", value).apply() }
     fun automaticEnabled(value: Boolean) { preferences.edit().putBoolean("automatic_journey", value).apply() }
     fun start() {
@@ -97,9 +97,8 @@ internal class RideAdditions(private val context: Context) {
     }
     private fun showConnection(control: ControlSnapshot, enabled: Boolean) {
         if (recordingNoticeOwner != null) return
-        val manager = context.getSystemService(NotificationManager::class.java)
         if (!enabled || !control.connected || control.address != context.rideRepository.settings.value.selected || !notificationsGranted(context)) {
-            manager.cancel(CONNECTION_ID)
+            LiveNotificationCompat.cancel(context, CONNECTION_ID)
             return
         }
         val name = context.rideRepository.vehicles.value.firstOrNull { it.address == control.address }?.name ?: "爱玛车辆"
@@ -111,7 +110,7 @@ internal class RideAdditions(private val context: Context) {
         val builder = liveBuilder(context, CONNECTION_CHANNEL, "车辆连接", if (powered) "车辆已上电" else "已连接车辆", message ?: "$name · $state")
         if (!control.busy) builder.addAction(if (powered) android.R.drawable.ic_lock_power_off else android.R.drawable.ic_lock_silent_mode_off,
             if (powered) "下电" else "鸣笛寻车", button)
-        manager.notify(CONNECTION_ID, builder.build())
+        LiveNotificationCompat.notify(context, CONNECTION_ID, LiveNotificationCompat.decorate(context, builder.build()))
     }
     companion object {
         const val CONNECTION_ID = 5101
@@ -119,7 +118,7 @@ internal class RideAdditions(private val context: Context) {
         fun recordingNotification(context: Context, current: Journey?, status: String, powered: Boolean): Notification {
             val distance = "%.2f".format((current?.metres ?: 0.0) / 1000)
             val title = "${if (powered) "已上电，" else ""}骑行记录中 · $distance 公里"
-            return liveBuilder(context, CONNECTION_CHANNEL, "车辆连接", title, status).apply {
+            val notification = liveBuilder(context, CONNECTION_CHANNEL, "车辆连接", title, status).apply {
                 if (Build.VERSION.SDK_INT >= 36) setShortCriticalText("骑行中")
                 current?.let { journey ->
                     setWhen(journey.start); setUsesChronometer(true); setShowWhen(true)
@@ -133,6 +132,7 @@ internal class RideAdditions(private val context: Context) {
                     if (powered) addAction(android.R.drawable.ic_lock_power_off, "下电", command(JourneyRecordingService.POWER_OFF, 511))
                 }
             }.build()
+            return LiveNotificationCompat.decorate(context, notification)
         }
         fun locationGranted(context: Context) = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
         fun notificationsGranted(context: Context) = (Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) && context.getSystemService(NotificationManager::class.java).areNotificationsEnabled()
@@ -141,9 +141,10 @@ internal class RideAdditions(private val context: Context) {
             manager.createNotificationChannel(NotificationChannel(channel, channelName, NotificationManager.IMPORTANCE_LOW))
             val open = PendingIntent.getActivity(context, 500, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             return Notification.Builder(context, channel).setSmallIcon(R.drawable.ic_notification)
-                .setContentTitle(title).setContentText(text).setStyle(Notification.BigTextStyle().bigText(text))
+                .setContentTitle(title).setContentText(text)
                 .setContentIntent(open).setOngoing(true).setOnlyAlertOnce(true)
                 .setVisibility(Notification.VISIBILITY_PRIVATE).apply {
+                    LiveNotificationCompat.configureStyle(this, text)
                     if (Build.VERSION.SDK_INT >= 36) {
                         setShortCriticalText("已连接")
                         if (Build.VERSION.SDK_INT_FULL >= Build.VERSION_CODES_FULL.BAKLAVA_1) setRequestPromotedOngoing(true)
@@ -166,7 +167,8 @@ class ConnectionFindService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val powerOff = intent?.action == POWER_OFF
         val title = if (powerOff) "正在下电" else "鸣笛寻车"
-        try { startForeground(RideAdditions.CONNECTION_ID, RideAdditions.liveBuilder(this, RideAdditions.CONNECTION_CHANNEL, "车辆连接", title, "正在发送车辆指令").build()) }
+        try { LiveNotificationCompat.startForeground(this, RideAdditions.CONNECTION_ID, LiveNotificationCompat.decorate(this,
+            RideAdditions.liveBuilder(this, RideAdditions.CONNECTION_CHANNEL, "车辆连接", title, "正在发送车辆指令").build())) }
         catch (_: SecurityException) { stopSelf(); return START_NOT_STICKY }
         if (running) return START_NOT_STICKY
         val address = intent?.getStringExtra("vehicleAddress")

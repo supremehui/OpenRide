@@ -1,6 +1,8 @@
 # OpenRide Samsung 定制分支
 
-本分支 [`custom/samsung-live-rides`](https://github.com/supremehui/OpenRide/tree/custom/samsung-live-rides) 维护在公开 Fork [supremehui/OpenRide](https://github.com/supremehui/OpenRide)，基于 [kenvix/OpenRide](https://github.com/kenvix/OpenRide) 的提交 [`415b61c05b9aca0320273bd02b7fdcb2ade7e473`](https://github.com/kenvix/OpenRide/commit/415b61c05b9aca0320273bd02b7fdcb2ade7e473)，对应上游 0.11.3。当前定制版为 **0.12.1-local**，`versionCode = 28`，包名 `org.openride.app`。定制版与上游的版本号分别维护。
+本分支 [`custom/samsung-live-rides`](https://github.com/supremehui/OpenRide/tree/custom/samsung-live-rides) 维护在公开 Fork [supremehui/OpenRide](https://github.com/supremehui/OpenRide)，基于 [kenvix/OpenRide](https://github.com/kenvix/OpenRide) 的提交 [`415b61c05b9aca0320273bd02b7fdcb2ade7e473`](https://github.com/kenvix/OpenRide/commit/415b61c05b9aca0320273bd02b7fdcb2ade7e473)，对应上游 0.11.3。当前定制版为 **0.12.2-local**，`versionCode = 29`，包名 `org.openride.app`。定制版与上游的版本号分别维护。
+
+0.12.2-local 增加跨厂商通知适配和无车辆操作的预览入口，属于兼容测试版。各品牌路径、授权限制和测试方法见[多品牌实时通知兼容说明](notification-compatibility.md)。
 
 原项目及其版权声明保留，源码继续采用 [Apache License 2.0](../LICENSE)。修改过的原有文件已标注定制修改，原有说明仍可在 Git 历史中查阅。
 

@@ -29,6 +29,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -64,10 +67,10 @@ internal fun AdditionSettingsPanel() {
                 })
             }
             TextButton(onClick = {
-                val intent = if (Build.VERSION.SDK_INT >= 36) Intent("android.settings.MANAGE_APP_PROMOTED_NOTIFICATIONS").putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-                    else Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                val intent = LiveNotificationCompat.settings(context)
                 runCatching { context.startActivity(intent) }.onFailure { context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))) }
             }) { Text("打开系统实时通知设置") }
+            CapsuleCompatibilityPanel(settings.vendorCapsule)
             HorizontalDivider()
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -90,6 +93,59 @@ internal fun AdditionSettingsPanel() {
             issue?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
         }
     }
+}
+
+@Composable
+private fun CapsuleCompatibilityPanel(extensions: Boolean) {
+    val context = LocalContext.current
+    val owner = LocalLifecycleOwner.current
+    val family = remember { LiveNotificationCompat.family() }
+    var report by remember { mutableStateOf(LiveNotificationCompat.status(context)) }
+    var testMessage by remember { mutableStateOf<String?>(null) }
+    fun sendTest() {
+        testMessage = if (LiveNotificationCompat.test(context)) "已发送测试通知，20 秒后自动关闭。请展开通知栏检查。"
+            else "请先允许通知，并在车辆与骑行通知结束后测试。"
+        report = LiveNotificationCompat.status(context)
+    }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) sendTest() else testMessage = "请在系统设置中允许通知后再测试。"
+    }
+    DisposableEffect(owner, context) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) report = LiveNotificationCompat.status(context)
+        }
+        owner.lifecycle.addObserver(observer)
+        onDispose { owner.lifecycle.removeObserver(observer) }
+    }
+    Text("多品牌通知 · 兼容测试版", style = MaterialTheme.typography.titleMedium)
+    Text("当前设备：${family.label} · Android ${Build.VERSION.RELEASE}", style = MaterialTheme.typography.bodyMedium)
+    val explanation = when (family) {
+        LiveNotificationCompat.Family.SAMSUNG -> "继续使用现有 Android 实时通知接口，由三星显示为 Now Bar。"
+        LiveNotificationCompat.Family.XIAOMI -> "尝试超级岛／焦点通知扩展；需系统授予本应用相应权限。未获准时保留普通通知。"
+        LiveNotificationCompat.Family.VIVO -> "尝试车机状态原子通知扩展；原子岛需厂商场景授权。未获准时保留普通通知。"
+        LiveNotificationCompat.Family.OPPO -> "Android 16 及以上使用标准实时进度模板。旧版 ColorOS 的私有流体云通道尚未接入。"
+        LiveNotificationCompat.Family.ANDROID -> "Android 16 及以上申请实时展示，其余系统使用普通通知。"
+    }
+    Text(explanation, style = MaterialTheme.typography.bodySmall)
+    if (family in setOf(LiveNotificationCompat.Family.XIAOMI, LiveNotificationCompat.Family.VIVO)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("厂商胶囊扩展（测试）")
+                Text("如通知显示异常，可关闭后使用标准通知。", style = MaterialTheme.typography.bodySmall)
+            }
+            Switch(extensions, onCheckedChange = { LiveNotificationCompat.setExtensions(context, it) })
+        }
+    }
+    Text(report, style = MaterialTheme.typography.bodySmall)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        TextButton(onClick = {
+            if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+                permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+            else sendTest()
+        }) { Text("发送测试通知") }
+        TextButton(onClick = { report = LiveNotificationCompat.status(context) }) { Text("刷新检测") }
+    }
+    testMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
 }
 
 @Composable

@@ -48,7 +48,7 @@ class JourneyRecordingService : Service(), LocationListener {
             return START_NOT_STICKY
         }
         rideAdditions.claimRecordingNotice(this)
-        try { startForeground(NOTICE, notification("正在准备 GPS")) }
+        try { LiveNotificationCompat.startForeground(this, NOTICE, notification("正在准备 GPS")) }
         catch (_: SecurityException) {
             rideAdditions.trackingIssue.value = "定位服务权限不足，请打开骑行页面重新授权"
             stopNotice()
@@ -75,7 +75,7 @@ class JourneyRecordingService : Service(), LocationListener {
                 journey = rideAdditions.store.active()?.takeIf { it.id == id }
                 rideAdditions.recording.value = journey
                 rideAdditions.trackingIssue.value = null
-                getSystemService(NotificationManager::class.java).notify(NOTICE, notification(latestStatus))
+                LiveNotificationCompat.notify(this, NOTICE, notification(latestStatus))
                 locations.requestLocationUpdates(LocationManager.GPS_PROVIDER, 2000L, 0f, this, thread.looper)
             } catch (_: Exception) {
                 rideAdditions.trackingIssue.value = "无法启动定位记录，请检查定位权限"
@@ -105,13 +105,13 @@ class JourneyRecordingService : Service(), LocationListener {
         if (elapsed - lastNotice >= 5000) {
             lastNotice = elapsed
             rideAdditions.recording.value = rideAdditions.store.active()
-            getSystemService(NotificationManager::class.java).notify(NOTICE, notification(latestStatus))
+            LiveNotificationCompat.notify(this, NOTICE, notification(latestStatus))
         }
     }
     override fun onProviderDisabled(provider: String) {
         if (finishing) return
         latestStatus = "GPS 已关闭，轨迹暂停采集"
-        getSystemService(NotificationManager::class.java).notify(NOTICE, notification(latestStatus))
+        LiveNotificationCompat.notify(this, NOTICE, notification(latestStatus))
     }
     override fun onProviderEnabled(provider: String) = Unit
     private fun notification(status: String): Notification {
@@ -126,13 +126,13 @@ class JourneyRecordingService : Service(), LocationListener {
         val control = vehicleControl.state.value
         if (current.address != rideRepository.settings.value.selected || control.address != current.address || !control.connected || vehicleControl.operating) {
             latestStatus = "车辆未连接或正在操作，请稍后重试"
-            getSystemService(NotificationManager::class.java).notify(NOTICE, notification(latestStatus))
+            LiveNotificationCompat.notify(this, NOTICE, notification(latestStatus))
             return
         }
         powerOffJob = actionScope.launch {
             try {
                 latestStatus = "正在发送下电指令"
-                getSystemService(NotificationManager::class.java).notify(NOTICE, notification(latestStatus))
+                LiveNotificationCompat.notify(this@JourneyRecordingService, NOTICE, notification(latestStatus))
                 vehicleControl.action(VehicleAction.POWER_OFF)
                 val result = withTimeout(17000) {
                     vehicleControl.state.filter { it.busy }.first()
@@ -145,7 +145,7 @@ class JourneyRecordingService : Service(), LocationListener {
                 if (error is CancellationException) throw error
                 latestStatus = "下电未完成，请检查车辆连接"
             } finally {
-                if (!finishing) getSystemService(NotificationManager::class.java).notify(NOTICE, notification(latestStatus))
+                if (!finishing) LiveNotificationCompat.notify(this@JourneyRecordingService, NOTICE, notification(latestStatus))
             }
         }
     }

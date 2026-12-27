@@ -1,10 +1,12 @@
 # OpenRide
 
-> **定制分支 `custom/samsung-live-rides` · 0.12.1-local**
+> **定制分支 `custom/samsung-live-rides` · 0.12.2-local**
 >
 > 基于 [kenvix/OpenRide](https://github.com/kenvix/OpenRide) 的上游 0.11.3 源码（`415b61c`），保留原项目 Apache-2.0 许可证和署名。此版本号属于本分支。新增连接／骑行合并实时通知、手机 GPS 离线轨迹、骑行日历和充电记录。蓝牙协议、认证、连接及后台唤醒的基础文件保持上游原样。
 >
 > 定制功能、权限、测试范围及签名／构建步骤见 **[定制版说明](docs/custom-build.md)**。本分支只提供源码及构建配置，签名私钥、账号凭据、车辆钥匙和真实轨迹均不随仓库发布。下文的上游 Releases 链接指向原作者发行版。
+
+0.12.2-local 是多品牌通知兼容测试版：保留三星实现，新增小米／vivo 本地通知扩展和 OPPO Android 16 标准实时通知模板，以及无车辆操作的通知测试入口。厂商授权与真实胶囊显示尚待对应机型验证，详见[通知兼容说明](docs/notification-compatibility.md)。
 
 OpenRide 是面向 Android 的开源电动车应用，使用 Kotlin 和 Jetpack Compose 开发，采用 Material 3 Expressive 界面。可通过爱玛出行或雅迪智行账号同步车辆及蓝牙钥匙，进行蓝牙控车，并在接近车辆时自动上电或解锁。
 

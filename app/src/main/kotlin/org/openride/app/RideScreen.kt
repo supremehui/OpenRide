@@ -432,7 +432,7 @@ private fun SettingsPage(modifier:Modifier,settings:RideSettings,monitor:Monitor
         }
         SectionTitle("隐私与关于")
         InfoPanel(Icons.Outlined.Shield,"数据保存在本机","骑行轨迹、充电和活动记录保存在本机。账号同步会连接官方服务；骑行记录使用手机定位，离线轨迹图无需地图账号。")
-        Text("OpenRide 0.12.1-local · Apache License 2.0",style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("OpenRide 0.12.2-local · Apache License 2.0",style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
